@@ -7,8 +7,8 @@ import {
 } from './data.js';
 
 // 👇 PEGA AQUÍ TUS 2 DATOS DE SUPABASE (entre las comillas)
-const SUPABASE_URL = 'PEGA_AQUI_TU_SUPABASE_URL';
-const SUPABASE_KEY = 'PEGA_AQUI_TU_PUBLISHABLE_KEY';
+const SUPABASE_URL = 'https://vuybqdjodwxmpdazxewz.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_EKKmbc2N4J18nJk6SkYjbg_Yugve2lh';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
