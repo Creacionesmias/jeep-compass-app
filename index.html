@@ -22,169 +22,214 @@
 </head>
 <body class="bg-zinc-950 text-zinc-100 min-h-screen font-sans antialiased">
 
-  <!-- Barra Superior -->
-  <header class="border-b border-zinc-800 bg-zinc-900/90 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
-            Jeep MK • 2.0L DOHC 16V • CVT2
-          </span>
-        </div>
-        <h1 class="text-xl sm:text-2xl font-bold text-white mt-1">
-          Jeep Compass 2016 Latitude — Gestión Técnica
-        </h1>
+  <!-- PANTALLA DE INICIO DE SESIÓN PRIVADO -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-2xl">
+      <div class="space-y-2 text-center">
+        <span class="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
+          Acceso Privado • Nube Activa
+        </span>
+        <h1 class="text-2xl font-bold text-white">Jeep Compass 2016 Latitude</h1>
+        <p class="text-xs text-zinc-400">Inicia sesión para sincronizar tu historial y diagnósticos entre PC y celular.</p>
       </div>
 
-      <!-- Controles de Unidades y Respaldo -->
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="inline-flex rounded-lg bg-zinc-950 p-1 border border-zinc-800">
-          <button id="btn-unit-km" class="px-3 py-1.5 text-xs font-semibold rounded-md transition">KM</button>
-          <button id="btn-unit-mi" class="px-3 py-1.5 text-xs font-semibold rounded-md transition">MILLAS</button>
-        </div>
-
-        <button id="btn-export-json" class="px-3 py-2 text-xs font-semibold rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">
-          Exportar JSON
-        </button>
-
-        <label class="px-3 py-2 text-xs font-semibold rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 cursor-pointer transition">
-          Importar JSON
-          <input type="file" id="input-import-json" accept=".json" class="hidden" />
-        </label>
-      </div>
-    </div>
-  </header>
-
-  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-
-    <!-- Panel Superior: Odómetro y Tarjetas Resumen -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- Odómetro Editable -->
-      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex flex-col justify-between">
-        <span class="text-xs uppercase tracking-wider text-zinc-400 font-semibold">Odómetro Actual</span>
-        <div class="mt-2 flex items-baseline gap-2">
-          <input
-            type="number"
-            id="odometer-input"
-            min="0"
-            step="1"
-            class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-lg px-3 py-1.5 text-2xl font-bold text-amber-400 outline-none"
-          />
-          <span id="odometer-unit-label" class="text-sm font-semibold text-zinc-400">km</span>
-        </div>
-        <p class="text-xs text-zinc-500 mt-2">Edita el valor para recalcular intervalos.</p>
-      </div>
-
-      <!-- Al día -->
-      <div class="bg-zinc-900 border border-emerald-500/30 rounded-xl p-4 flex flex-col justify-between">
-        <span class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Mantenimientos al Día</span>
-        <div id="stat-ok" class="text-3xl font-bold text-emerald-400 mt-2">0</div>
-        <p class="text-xs text-zinc-500 mt-2">Dentro de rango operativo seguro.</p>
-      </div>
-
-      <!-- Próximos -->
-      <div class="bg-zinc-900 border border-amber-500/30 rounded-xl p-4 flex flex-col justify-between">
-        <span class="text-xs uppercase tracking-wider text-amber-400 font-semibold">Próximos a Vencer</span>
-        <div id="stat-due-soon" class="text-3xl font-bold text-amber-400 mt-2">0</div>
-        <p class="text-xs text-zinc-500 mt-2">Menos de 1,500 km restantes.</p>
-      </div>
-
-      <!-- Vencidos -->
-      <div class="bg-zinc-900 border border-rose-500/30 rounded-xl p-4 flex flex-col justify-between">
-        <span class="text-xs uppercase tracking-wider text-rose-400 font-semibold">Servicios Vencidos</span>
-        <div id="stat-overdue" class="text-3xl font-bold text-rose-400 mt-2">0</div>
-        <p class="text-xs text-zinc-500 mt-2">Requieren atención inmediata.</p>
-      </div>
-    </section>
-
-    <!-- Navegación por Pestañas -->
-    <nav class="flex flex-wrap gap-2 border-b border-zinc-800 pb-3">
-      <button data-tab="maintenance" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition">
-        Plan Preventivo (7)
-      </button>
-      <button data-tab="diagnostics" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition">
-        Diagnóstico & Herramientas (25)
-      </button>
-      <button data-tab="history" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition">
-        Historial de Servicios
-      </button>
-    </nav>
-
-    <!-- SECCIÓN 1: Plan Preventivo -->
-    <section id="tab-maintenance" class="tab-panel space-y-4">
-      <div id="maintenance-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-    </section>
-
-    <!-- SECCIÓN 2: Diagnóstico & Herramientas -->
-    <section id="tab-diagnostics" class="tab-panel hidden space-y-6">
-      <!-- Filtros por Herramienta -->
-      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">Filtrar por Herramienta de Diagnóstico</h2>
-          <button id="btn-reset-checks" class="text-xs text-amber-400 hover:underline self-start sm:self-auto">
-            Reiniciar marcas de verificación
-          </button>
-        </div>
-        <div id="tool-filters" class="flex flex-wrap gap-2"></div>
-      </div>
-
-      <!-- Tarjetas de Rutinas -->
-      <div id="diagnostics-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
-
-      <!-- Bitácora Técnica de Diagnóstico -->
-      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-4">
-        <h3 class="text-base font-bold text-white">Guardar Reporte Técnico de Diagnóstico</h3>
-        <form id="diagnostic-report-form" class="grid grid-cols-1 md:grid-cols-4 gap-3">
-          <select id="report-tool" class="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-200">
-            <option value="Kingbolen Ediag Elite">Kingbolen Ediag Elite</option>
-            <option value="Launch CR3008 Plus">Launch CR3008 Plus</option>
-            <option value="Multímetro INGCO DM2002">Multímetro INGCO DM2002</option>
-            <option value="Probador de Relés ANENG RT01">Probador de Relés ANENG RT01</option>
-            <option value="Medidor de Neumáticos">Medidor de Neumáticos</option>
-            <option value="Inspección Visual Compass MK">Inspección Visual Compass MK</option>
-          </select>
-          <input
-            type="date"
-            id="report-date"
-            required
-            class="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-200"
-          />
-          <input
-            type="text"
-            id="report-notes"
-            placeholder="Códigos DTC, voltajes medidos, PSI o hallazgos..."
-            required
-            class="md:col-span-2 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-200"
-          />
-          <button
-            type="submit"
-            class="md:col-span-4 sm:w-fit px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition"
-          >
-            Guardar Reporte en Bitácora
-          </button>
-        </form>
-
-        <div id="diagnostic-reports-list" class="space-y-2 pt-2"></div>
-      </div>
-    </section>
-
-    <!-- SECCIÓN 3: Historial de Servicios -->
-    <section id="tab-history" class="tab-panel hidden space-y-4">
-      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <form id="login-form" class="space-y-4">
         <div>
-          <h2 class="text-base font-bold text-white">Registro Cronológico de Mantenimientos</h2>
-          <p class="text-xs text-zinc-400">Cada servicio registrado actualiza automáticamente tu plan preventivo.</p>
+          <label class="block text-xs font-semibold text-zinc-400 mb-1">Correo electrónico</label>
+          <input
+            type="email"
+            id="login-email"
+            required
+            placeholder="tu-correo@ejemplo.com"
+            class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-lg px-3.5 py-2.5 text-sm text-white outline-none"
+          />
         </div>
-        <div class="text-right">
-          <span class="text-xs uppercase text-zinc-400 block">Gasto Total Acumulado</span>
-          <span id="history-total-cost" class="text-2xl font-bold text-amber-400">$0.00</span>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-400 mb-1">Contraseña</label>
+          <input
+            type="password"
+            id="login-password"
+            required
+            placeholder="••••••••"
+            class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-lg px-3.5 py-2.5 text-sm text-white outline-none"
+          />
+        </div>
+
+        <p id="login-error" class="text-xs text-rose-400 hidden"></p>
+
+        <button
+          type="submit"
+          id="btn-login-submit"
+          class="w-full py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition"
+        >
+          Entrar al Garaje
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- APLICACIÓN PRINCIPAL (Oculta hasta iniciar sesión) -->
+  <div id="app-container" class="hidden">
+    <header class="border-b border-zinc-800 bg-zinc-900/90 backdrop-blur sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
+              Jeep MK • 2.0L DOHC 16V • CVT2
+            </span>
+            <span id="sync-status" class="px-2.5 py-0.5 text-xs font-semibold rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              ☁️ Sincronizado
+            </span>
+          </div>
+          <h1 class="text-xl sm:text-2xl font-bold text-white mt-1">
+            Jeep Compass 2016 Latitude — Gestión Técnica
+          </h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="inline-flex rounded-lg bg-zinc-950 p-1 border border-zinc-800">
+            <button id="btn-unit-km" class="px-3 py-1.5 text-xs font-semibold rounded-md transition">KM</button>
+            <button id="btn-unit-mi" class="px-3 py-1.5 text-xs font-semibold rounded-md transition">MILLAS</button>
+          </div>
+
+          <button id="btn-export-json" class="px-3 py-2 text-xs font-semibold rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">
+            Exportar JSON
+          </button>
+
+          <label class="px-3 py-2 text-xs font-semibold rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 cursor-pointer transition">
+            Importar JSON
+            <input type="file" id="input-import-json" accept=".json" class="hidden" />
+          </label>
+
+          <button id="btn-logout" class="px-3 py-2 text-xs font-semibold rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition">
+            Salir
+          </button>
         </div>
       </div>
+    </header>
 
-      <div id="history-list" class="space-y-3"></div>
-    </section>
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <!-- Panel Superior: Odómetro y Tarjetas Resumen -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex flex-col justify-between">
+          <span class="text-xs uppercase tracking-wider text-zinc-400 font-semibold">Odómetro Actual</span>
+          <div class="mt-2 flex items-baseline gap-2">
+            <input
+              type="number"
+              id="odometer-input"
+              min="0"
+              step="1"
+              class="w-full bg-zinc-950 border border-zinc-700 focus:border-amber-500 rounded-lg px-3 py-1.5 text-2xl font-bold text-amber-400 outline-none"
+            />
+            <span id="odometer-unit-label" class="text-sm font-semibold text-zinc-400">km</span>
+          </div>
+          <p class="text-xs text-zinc-500 mt-2">Edita el valor para sincronizar intervalos.</p>
+        </div>
 
-  </main>
+        <div class="bg-zinc-900 border border-emerald-500/30 rounded-xl p-4 flex flex-col justify-between">
+          <span class="text-xs uppercase tracking-wider text-emerald-400 font-semibold">Mantenimientos al Día</span>
+          <div id="stat-ok" class="text-3xl font-bold text-emerald-400 mt-2">0</div>
+          <p class="text-xs text-zinc-500 mt-2">Dentro de rango operativo seguro.</p>
+        </div>
+
+        <div class="bg-zinc-900 border border-amber-500/30 rounded-xl p-4 flex flex-col justify-between">
+          <span class="text-xs uppercase tracking-wider text-amber-400 font-semibold">Próximos a Vencer</span>
+          <div id="stat-due-soon" class="text-3xl font-bold text-amber-400 mt-2">0</div>
+          <p class="text-xs text-zinc-500 mt-2">Menos de 1,500 km restantes.</p>
+        </div>
+
+        <div class="bg-zinc-900 border border-rose-500/30 rounded-xl p-4 flex flex-col justify-between">
+          <span class="text-xs uppercase tracking-wider text-rose-400 font-semibold">Servicios Vencidos</span>
+          <div id="stat-overdue" class="text-3xl font-bold text-rose-400 mt-2">0</div>
+          <p class="text-xs text-zinc-500 mt-2">Requieren atención inmediata.</p>
+        </div>
+      </section>
+
+      <!-- Navegación por Pestañas -->
+      <nav class="flex flex-wrap gap-2 border-b border-zinc-800 pb-3">
+        <button data-tab="maintenance" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition">
+          Plan Preventivo (7)
+        </button>
+        <button data-tab="diagnostics" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition">
+          Diagnóstico & Herramientas (25)
+        </button>
+        <button data-tab="history" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition">
+          Historial de Servicios
+        </button>
+      </nav>
+
+      <!-- SECCIÓN 1: Plan Preventivo -->
+      <section id="tab-maintenance" class="tab-panel space-y-4">
+        <div id="maintenance-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- SECCIÓN 2: Diagnóstico & Herramientas -->
+      <section id="tab-diagnostics" class="tab-panel hidden space-y-6">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">Filtrar por Herramienta de Diagnóstico</h2>
+            <button id="btn-reset-checks" class="text-xs text-amber-400 hover:underline self-start sm:self-auto">
+              Reiniciar marcas de verificación
+            </button>
+          </div>
+          <div id="tool-filters" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div id="diagnostics-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-4">
+          <h3 class="text-base font-bold text-white">Guardar Reporte Técnico de Diagnóstico</h3>
+          <form id="diagnostic-report-form" class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <select id="report-tool" class="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-200">
+              <option value="Kingbolen Ediag Elite">Kingbolen Ediag Elite</option>
+              <option value="Launch CR3008 Plus">Launch CR3008 Plus</option>
+              <option value="Multímetro INGCO DM2002">Multímetro INGCO DM2002</option>
+              <option value="Probador de Relés ANENG RT01">Probador de Relés ANENG RT01</option>
+              <option value="Medidor de Neumáticos">Medidor de Neumáticos</option>
+              <option value="Inspección Visual Compass MK">Inspección Visual Compass MK</option>
+            </select>
+            <input
+              type="date"
+              id="report-date"
+              required
+              class="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-200"
+            />
+            <input
+              type="text"
+              id="report-notes"
+              placeholder="Códigos DTC, voltajes medidos, PSI o hallazgos..."
+              required
+              class="md:col-span-2 bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-200"
+            />
+            <button
+              type="submit"
+              class="md:col-span-4 sm:w-fit px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition"
+            >
+              Guardar Reporte en Bitácora
+            </button>
+          </form>
+
+          <div id="diagnostic-reports-list" class="space-y-2 pt-2"></div>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 3: Historial de Servicios -->
+      <section id="tab-history" class="tab-panel hidden space-y-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white">Registro Cronológico de Mantenimientos</h2>
+            <p class="text-xs text-zinc-400">Sincronizado automáticamente en la nube con tu cuenta.</p>
+          </div>
+          <div class="text-right">
+            <span class="text-xs uppercase text-zinc-400 block">Gasto Total Acumulado</span>
+            <span id="history-total-cost" class="text-2xl font-bold text-amber-400">$0.00</span>
+          </div>
+        </div>
+
+        <div id="history-list" class="space-y-3"></div>
+      </section>
+    </main>
+  </div>
 
   <!-- Modal Registrar Servicio -->
   <div id="service-modal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">

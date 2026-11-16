@@ -1,3 +1,4 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   KM_TO_MI,
   INITIAL_MAINTENANCE_ITEMS,
@@ -5,31 +6,19 @@ import {
   DIAGNOSTIC_ROUTINES
 } from './data.js';
 
-const STORAGE_KEY = 'jeep_compass_2016_modular_v1';
+// 👇 PEGA AQUÍ TUS 2 DATOS DE SUPABASE (entre las comillas)
+const SUPABASE_URL = 'PEGA_AQUI_TU_SUPABASE_URL';
+const SUPABASE_KEY = 'PEGA_AQUI_TU_PUBLISHABLE_KEY';
 
-// Estado centralizado de la aplicación
-let state = loadState();
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let state = getDefaultState();
 let activeTab = 'maintenance';
 let activeToolFilter = 'Todos';
 let expandedGuides = new Set();
 
-function loadState() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      return {
-        odometerKm: Number(parsed.odometerKm) || 85000,
-        unit: parsed.unit === 'mi' ? 'mi' : 'km',
-        maintenance: Array.isArray(parsed.maintenance) ? parsed.maintenance : structuredClone(INITIAL_MAINTENANCE_ITEMS),
-        checkedDiagnostics: Array.isArray(parsed.checkedDiagnostics) ? parsed.checkedDiagnostics : [],
-        diagnosticReports: Array.isArray(parsed.diagnosticReports) ? parsed.diagnosticReports : [],
-        history: Array.isArray(parsed.history) ? parsed.history : []
-      };
-    }
-  } catch (err) {
-    console.error('Error leyendo localStorage:', err);
-  }
+function getDefaultState() {
   return {
     odometerKm: 85000,
     unit: 'km',
@@ -40,8 +29,73 @@ function loadState() {
   };
 }
 
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+function setSyncStatus(status) {
+  const badge = document.getElementById('sync-status');
+  if (!badge) return;
+  if (status === 'saving') {
+    badge.textContent = '⏳ Guardando en nube...';
+    badge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded bg-amber-500/15 text-amber-400 border border-amber-500/30';
+  } else if (status === 'error') {
+    badge.textContent = '⚠️ Error de conexión';
+    badge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded bg-rose-500/15 text-rose-400 border border-rose-500/30';
+  } else {
+    badge.textContent = '☁️ Sincronizado';
+    badge.className = 'px-2.5 py-0.5 text-xs font-semibold rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+  }
+}
+
+async function loadCloudState() {
+  if (!currentUser) return;
+  setSyncStatus('saving');
+
+  const { data, error } = await supabase
+    .from('compass_garage')
+    .select('app_state')
+    .eq('user_id', currentUser.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Error cargando desde Supabase:', error);
+    setSyncStatus('error');
+    return;
+  }
+
+  if (data && data.app_state) {
+    const parsed = data.app_state;
+    state = {
+      odometerKm: Number(parsed.odometerKm) || 85000,
+      unit: parsed.unit === 'mi' ? 'mi' : 'km',
+      maintenance: Array.isArray(parsed.maintenance) ? parsed.maintenance : structuredClone(INITIAL_MAINTENANCE_ITEMS),
+      checkedDiagnostics: Array.isArray(parsed.checkedDiagnostics) ? parsed.checkedDiagnostics : [],
+      diagnosticReports: Array.isArray(parsed.diagnosticReports) ? parsed.diagnosticReports : [],
+      history: Array.isArray(parsed.history) ? parsed.history : []
+    };
+    setSyncStatus('ok');
+  } else {
+    // Primera vez del usuario: inicializa su fila en la nube
+    state = getDefaultState();
+    await saveState();
+  }
+}
+
+async function saveState() {
+  if (!currentUser) return;
+  setSyncStatus('saving');
+
+  const { error } = await supabase
+    .from('compass_garage')
+    .upsert({
+      user_id: currentUser.id,
+      app_state: state,
+      updated_at: new Date().toISOString()
+    });
+
+  if (error) {
+    console.error('Error guardando en Supabase:', error);
+    setSyncStatus('error');
+  } else {
+    setSyncStatus('ok');
+  }
 }
 
 // Utilidades de conversión de unidades
@@ -329,7 +383,6 @@ function renderHistory() {
   `).join('');
 }
 
-// Gestión de Pestañas
 function switchTab(tabName) {
   activeTab = tabName;
   document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
@@ -343,7 +396,6 @@ function switchTab(tabName) {
   });
 }
 
-// Modal de Registro de Servicio
 function openServiceModal(serviceId) {
   const item = state.maintenance.find(m => m.id === serviceId);
   if (!item) return;
@@ -366,35 +418,82 @@ function closeServiceModal() {
   modal.classList.remove('flex');
 }
 
-// Inicialización de Eventos (Delegación limpia sin atributos onclick en HTML)
+// Control de Sesión (Login / Logout)
+async function handleAuthSession(session) {
+  const authScreen = document.getElementById('auth-screen');
+  const appContainer = document.getElementById('app-container');
+
+  if (session && session.user) {
+    currentUser = session.user;
+    authScreen.classList.add('hidden');
+    appContainer.classList.remove('hidden');
+    await loadCloudState();
+    switchTab(activeTab);
+    renderAll();
+  } else {
+    currentUser = null;
+    appContainer.classList.add('hidden');
+    authScreen.classList.remove('hidden');
+  }
+}
+
 function bindEvents() {
-  document.getElementById('odometer-input').addEventListener('change', e => {
-    const val = Number(e.target.value);
-    if (!Number.isNaN(val) && val >= 0) {
-      state.odometerKm = fromDisplayUnit(val);
-      saveState();
-      renderAll();
+  // Login Form
+  document.getElementById('login-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    const errorEl = document.getElementById('login-error');
+    const submitBtn = document.getElementById('btn-login-submit');
+
+    errorEl.classList.add('hidden');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Verificando...';
+
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Entrar al Garaje';
+
+    if (error) {
+      errorEl.textContent = 'Correo o contraseña incorrectos. Verifica tus datos en Supabase.';
+      errorEl.classList.remove('hidden');
     }
   });
 
-  document.getElementById('btn-unit-km').addEventListener('click', () => {
-    state.unit = 'km';
-    saveState();
-    renderAll();
+  // Logout
+  document.getElementById('btn-logout').addEventListener('click', async () => {
+    await supabase.auth.signOut();
   });
 
-  document.getElementById('btn-unit-mi').addEventListener('click', () => {
-    state.unit = 'mi';
-    saveState();
+  // Odómetro y Unidades
+  document.getElementById('odometer-input').addEventListener('change', async e => {
+    const val = Number(e.target.value);
+    if (!Number.isNaN(val) && val >= 0) {
+      state.odometerKm = fromDisplayUnit(val);
+      renderAll();
+      await saveState();
+    }
+  });
+
+  document.getElementById('btn-unit-km').addEventListener('click', async () => {
+    state.unit = 'km';
     renderAll();
+    await saveState();
+  });
+
+  document.getElementById('btn-unit-mi').addEventListener('click', async () => {
+    state.unit = 'mi';
+    renderAll();
+    await saveState();
   });
 
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
 
-  // Delegación global de acciones en tarjetas y listas
-  document.body.addEventListener('click', e => {
+  // Delegación global de acciones
+  document.body.addEventListener('click', async e => {
     const target = e.target.closest('[data-action]');
     if (!target) return;
 
@@ -412,8 +511,8 @@ function bindEvents() {
       } else {
         state.checkedDiagnostics.push(id);
       }
-      saveState();
       renderDiagnostics();
+      await saveState();
     } else if (action === 'toggle-guide') {
       if (expandedGuides.has(id)) {
         expandedGuides.delete(id);
@@ -423,24 +522,24 @@ function bindEvents() {
       renderDiagnostics();
     } else if (action === 'delete-report') {
       state.diagnosticReports = state.diagnosticReports.filter(r => r.id !== id);
-      saveState();
       renderDiagnosticReports();
+      await saveState();
     } else if (action === 'delete-history') {
       state.history = state.history.filter(h => h.id !== id);
-      saveState();
       renderHistory();
+      await saveState();
     }
   });
 
-  document.getElementById('btn-reset-checks').addEventListener('click', () => {
+  document.getElementById('btn-reset-checks').addEventListener('click', async () => {
     state.checkedDiagnostics = [];
-    saveState();
     renderDiagnostics();
+    await saveState();
   });
 
-  // Formulario de Bitácora Técnica
+  // Bitácora Técnica
   document.getElementById('report-date').value = new Date().toISOString().split('T')[0];
-  document.getElementById('diagnostic-report-form').addEventListener('submit', e => {
+  document.getElementById('diagnostic-report-form').addEventListener('submit', async e => {
     e.preventDefault();
     const tool = document.getElementById('report-tool').value;
     const date = document.getElementById('report-date').value;
@@ -455,14 +554,14 @@ function bindEvents() {
       notes
     });
     document.getElementById('report-notes').value = '';
-    saveState();
     renderDiagnosticReports();
+    await saveState();
   });
 
   // Modal de Servicio
   document.getElementById('btn-close-modal').addEventListener('click', closeServiceModal);
   document.getElementById('btn-cancel-modal').addEventListener('click', closeServiceModal);
-  document.getElementById('service-form').addEventListener('submit', e => {
+  document.getElementById('service-form').addEventListener('submit', async e => {
     e.preventDefault();
     const id = document.getElementById('modal-service-id').value;
     const displayOdo = Number(document.getElementById('modal-service-odo').value);
@@ -489,9 +588,9 @@ function bindEvents() {
       notes
     });
 
-    saveState();
     closeServiceModal();
     renderAll();
+    await saveState();
   });
 
   // Exportar e Importar JSON
@@ -509,13 +608,13 @@ function bindEvents() {
     const file = e.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = ev => {
+    reader.onload = async ev => {
       try {
         const imported = JSON.parse(ev.target.result);
         if (imported && typeof imported.odometerKm === 'number' && Array.isArray(imported.maintenance)) {
           state = imported;
-          saveState();
           renderAll();
+          await saveState();
         }
       } catch (err) {
         console.error('Archivo JSON inválido:', err);
@@ -525,7 +624,13 @@ function bindEvents() {
   });
 }
 
-// Arranque inicial
+// Inicialización y escucha de sesión en tiempo real
 bindEvents();
-switchTab('maintenance');
-renderAll();
+
+supabase.auth.getSession().then(({ data: { session } }) => {
+  handleAuthSession(session);
+});
+
+supabase.auth.onAuthStateChange((_event, session) => {
+  handleAuthSession(session);
+});
