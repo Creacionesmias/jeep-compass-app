@@ -1,0 +1,42 @@
+/* Transición suave para las guías paso a paso desplegables */
+.guide-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s ease-out, opacity 0.22s ease;
+  opacity: 0;
+}
+
+.guide-drawer.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.guide-drawer-inner {
+  overflow: hidden;
+}
+
+/* Barra de desplazamiento personalizada en modo oscuro */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #f59e0b;
+}
+
+/* Quitar flechas nativas en inputs numéricos */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
